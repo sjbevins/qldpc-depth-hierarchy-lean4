@@ -1,0 +1,189 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Fixed-Depth Algebraic Hierarchies and Bell-Ricochet Quantum-Classical Separations"
+  description: >-
+    Unconditionally formalizes the 3-tier fixed-depth algebraic quantum circuit
+    hierarchy (U(4): d <= 2^D for single-codeword preparation with arbitrary
+    unreset ancillas; Sp_4(F_2): K * d^{alpha_*} <= N * tau^{alpha_* * D} over
+    all 720 symplectic 2-qubit Cliffords with zero a-dilution, proved via an
+    elementary weighted-convexity bound (with one-line MVT monotonicity in
+    Case AB-1) and an explicit 72 + 72 + 288 + 288 = 720 normal-form bijection; GL_2(F_2): K * max(d_X, d_Z)^2 <= N * phi^{2D} with
+    zero a-dilution, exact k-step JSR phi^k, and polarity-balanced (5/2)-SOS
+    wall), the exact Sp_4(F_2) axis-balanced walls (3-axis 5/3 and Class-III
+    X/Z-balanced 2 + sqrt(3/2)), the exact phase-free Bell-Ricochet conjugation
+    identity U_tilde_V = CNOT_{1->2} (U_V tensor U_V^*) CNOT_{1->2} with
+    U_V = B^{dagger tensor m} (V^* tensor V) B^{tensor m}, and an unconditional
+    full-circuit 21.0% depth separation (T = 14 giving D_BR = 18 < 19 <= D_GL2,
+    and asymptotically log_2(phi)/log_2(tau) = 0.7897) via a deterministic
+    zero-collision g_{sym-Trib} shift-circuit family.
+  authors:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+
+classification:
+  arxiv:
+    - "quant-ph"
+    - "cs.CC"
+    - "cs.IT"
+  msc2020:
+    - "81P70"
+    - "81P68"
+    - "94B05"
+    - "20G40"
+    - "68Q12"
+
+sources:
+  - title: "Fixed-Depth Algebraic Hierarchies and Bell-Ricochet Separations for Quantum Encoding Circuits"
+    authors:
+      - "Samuel Bevins"
+      - "Yunus Bidav"
+    type: "original-proof"
+    location: "manuscript/main.pdf"
+    relationship: "other"
+    note: >-
+      Original self-contained manuscript accompanying this Lean 4 formalization.
+      All 8 headline theorems in Challenge.lean are proved unconditionally in
+      Lean 4 with strict 1-to-1 proof-route alignment (see docs/formalization.md
+      and Appendix A of manuscript/main.tex).
+  - title: "Improved simulation of stabilizer circuits"
+    authors:
+      - "Scott Aaronson"
+      - "Daniel Gottesman"
+    type: "paper"
+    location: "https://doi.org/10.1103/PhysRevA.70.052328"
+    relationship: "background"
+    note: "Foundational symplectic representation of Clifford circuits."
+  - title: "Parallel quantum computation and quantum codes"
+    authors:
+      - "Cristopher Moore"
+      - "Martin Nilsson"
+    type: "paper"
+    location: "https://doi.org/10.1137/S0097539799355053"
+    relationship: "background"
+    note: "Classical shallow-depth Clifford/CNOT circuit framework."
+  - title: "A no-go theorem for a two-dimensional self-correcting quantum memory based on stabilizer codes"
+    authors:
+      - "Sergey Bravyi"
+      - "Barbara Terhal"
+    type: "paper"
+    location: "https://doi.org/10.1088/1367-2630/11/4/043029"
+    relationship: "background"
+    note: "Lightcone and Knill-Laflamme local indistinguishability arguments."
+  - title: "Optimal synthesis of linear reversible circuits"
+    authors:
+      - "Ketan N. Patel"
+      - "Igor L. Markov"
+      - "John P. Hayes"
+    type: "paper"
+    location: "https://dl.acm.org/doi/10.5555/2011763.2011767"
+    relationship: "background"
+    note: "Linear reversible CNOT synthesis over F_2."
+
+related_formalizations: []
+
+status:
+  scope: >-
+    All 8 target theorems in Challenge.lean are formalized unconditionally in
+    Lean v4.36.0 with Mathlib4 (commit fc4f59e5). The accompanying manuscript
+    frames conjectured liftings of the Bell-Ricochet linear-bijection separation
+    to quantum CSS codes and hypergraph products strictly as outlook (outside
+    the Lean 4 formalization) in Sec. VII.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini 4 Neon"
+      framework: "Antigravity multi-agent swarm"
+      tool_setup: >-
+        Multi-agent research, proof simplification, and Lean 4 formalization
+        workflow using Lean v4.36.0 and Mathlib4.
+      prompting_notes: >-
+        Human authors directed the formalization and verification of the
+        fixed-depth algebraic hierarchy and Bell-Ricochet separation; the
+        Antigravity agent swarm simplified the Sp_4(F_2) classification and
+        F_Trib convexity proofs, constructed the deterministic zero-collision
+        g_{sym-Trib} shift-circuit separation witness, and wrote the Lean 4
+        and LaTeX artifacts.
+  notes: >-
+    Human authors (Samuel Bevins, Yunus Bidav) maintain the repository and
+    review all claims. AI assistance is credited exclusively here and in
+    README.md Acknowledgments.
+
+fidelity:
+  divergences: >-
+    None with respect to manuscript/main.pdf: the Ricochet block is defined
+    identically as U_V = B^{dagger tensor m} (V^* tensor V) B^{tensor m} on
+    2m qubits (with Bell layer B = CNOT_{0->1} H_0), and the Sp_4(F_2)
+    Tribonacci bound is stated identically in its exact inequality form
+    K * d^{alpha_*} <= N * tau^{alpha_* * D} (growth base tau, exponent
+    alpha_*).
+
+review:
+  status: "author-verified"
+  reviewers:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+  notes: >-
+    Automated verification covers Lean v4.36.0 compilation, strict axiom
+    footprint [propext, Classical.choice, Quot.sound], forbidden-token scan,
+    Challenge.lean/Spec.lean SHA-256 checksums, and lake comparator
+    compatibility.
+
+alignment:
+  namespace: "QLDPCDepthHierarchy"
+  statements:
+    - source: "Theorem 2 (Sec. III)"
+      lean: "QLDPCDepthHierarchy.su4_single_codeword_depth_bound"
+      module: "QLDPCDepthHierarchy.SU4LightCone"
+      status: "proved"
+      note: "General U(2)/U(4) causal lightcone and Knill-Laflamme bound."
+    - source: "Theorem 4 (Sec. IV.A)"
+      lean: "QLDPCDepthHierarchy.sp4_card_and_partition"
+      module: "QLDPCDepthHierarchy.Sp4Classification"
+      status: "proved"
+      note: "Explicit normal-form bijection yielding 72 + 72 + 288 + 288 = 720."
+    - source: "Theorem 7 (Sec. IV.B)"
+      lean: "QLDPCDepthHierarchy.sp4_tribonacci_depth_bound"
+      module: "QLDPCDepthHierarchy.Sp4Hierarchy"
+      status: "proved"
+      note: "Weighted-convexity F_Trib bound across all 720 Sp_4(F_2) gates."
+    - source: "Theorem 8 (Sec. IV.C)"
+      lean: "QLDPCDepthHierarchy.sp4_axis_balanced_walls"
+      module: "QLDPCDepthHierarchy.Sp4Hierarchy"
+      status: "proved"
+      note: "Full 3-axis (5/3) and Class-III X/Z-balanced (2 + sqrt(3/2)) walls."
+    - source: "Theorem 9 (Sec. V)"
+      lean: "QLDPCDepthHierarchy.gl2_golden_depth_bound"
+      module: "QLDPCDepthHierarchy.GL2Hierarchy"
+      status: "proved"
+      note: "One-line Golden SOS bound with zero a-dilution."
+    - source: "Theorem 10 (Sec. V)"
+      lean: "QLDPCDepthHierarchy.gl2_kstep_jsr_and_polarity_wall"
+      module: "QLDPCDepthHierarchy.GL2Hierarchy"
+      status: "proved"
+      note: "Exact k-step JSR phi^k and polarity-balanced (5/2)-SOS wall."
+    - source: "Theorem 11 (Sec. VI.A)"
+      lean: "QLDPCDepthHierarchy.bell_ricochet_phase_free"
+      module: "QLDPCDepthHierarchy.BellRicochet"
+      status: "proved"
+      note: "Exact +1-phase conjugation identity and symplectic CSS action."
+    - source: "Theorem 12 (Sec. VI.B)"
+      lean: "QLDPCDepthHierarchy.depth_hierarchy_and_separation"
+      module: "QLDPCDepthHierarchy.Separation"
+      status: "proved"
+      note: "Strict hierarchy, 21.0% ratio, mirror lock, and T=14..inf separation."
+
+acknowledgements: >-
+  We thank the Mathlib4 community and the Lean FRO for open-source verification
+  infrastructure, and acknowledge the Gemini 4 Neon / Antigravity multi-agent
+  swarm for proof simplification and Lean 4 formalization assistance.

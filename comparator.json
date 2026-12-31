@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "QLDPCDepthHierarchy.su4_single_codeword_depth_bound",
+    "QLDPCDepthHierarchy.sp4_card_and_partition",
+    "QLDPCDepthHierarchy.sp4_tribonacci_depth_bound",
+    "QLDPCDepthHierarchy.sp4_axis_balanced_walls",
+    "QLDPCDepthHierarchy.gl2_golden_depth_bound",
+    "QLDPCDepthHierarchy.gl2_kstep_jsr_and_polarity_wall",
+    "QLDPCDepthHierarchy.bell_ricochet_phase_free",
+    "QLDPCDepthHierarchy.depth_hierarchy_and_separation"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

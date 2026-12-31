@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+title: "Fixed-Depth Algebraic Hierarchies and Bell-Ricochet Separations: Lean 4 Formalization"
+message: "If you use this Lean 4 formalization or accompanying manuscript, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Bevins
+    given-names: Samuel
+    affiliation: "Department of Physics, William & Mary"
+  - family-names: Bidav
+    given-names: Yunus
+    affiliation: "Independent Researcher"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-30"
+repository-code: "https://github.com/sjbevins/qldpc-depth-hierarchy-lean4"
+url: "https://github.com/sjbevins/qldpc-depth-hierarchy-lean4"
+keywords:
+  - quantum error correction
+  - quantum LDPC codes
+  - Clifford circuits
+  - Bell-Ricochet
+  - depth hierarchy
+  - Lean 4
+  - formal verification
+preferred-citation:
+  type: article
+  title: "Fixed-Depth Algebraic Hierarchies and Bell-Ricochet Separations for Quantum Encoding Circuits"
+  authors:
+    - family-names: Bevins
+      given-names: Samuel
+      affiliation: "Department of Physics, William & Mary"
+    - family-names: Bidav
+      given-names: Yunus
+      affiliation: "Independent Researcher"
+  year: 2026
+  notes: "Preprint bundled at manuscript/main.pdf."

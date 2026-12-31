@@ -1,0 +1,717 @@
+\documentclass[aps,prx,10pt,twocolumn,superscriptaddress,longbibliography,floatfix]{revtex4-2}
+
+\usepackage{amsmath,amssymb,amsthm,bm,mathtools}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{xurl}
+\usepackage{etoolbox}
+\usepackage[colorlinks=true,linkcolor=apsBlue,citecolor=apsBlue,urlcolor=apsBlue]{hyperref}
+\apptocmd{\thebibliography}{\footnotesize\raggedright\setlength{\rightskip}{6pt plus 2em}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}{}{}
+\setlength{\bibsep}{0pt}
+\emergencystretch=1.8em
+\setlength{\dbltextfloatsep}{6pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{6pt plus 1pt minus 1pt}
+\setlength{\floatsep}{6pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
+
+% Restrained APS / PRX Quantum palette
+\definecolor{apsSlate}{HTML}{2B3A4A}
+\definecolor{apsBlue}{HTML}{1B5E8A}
+\definecolor{apsBlueTint}{HTML}{E7F0F6}
+\definecolor{apsTeal}{HTML}{2A7B6F}
+\definecolor{apsRed}{HTML}{9E3530}
+\definecolor{apsRedTint}{HTML}{F7EBE9}
+\definecolor{apsGray}{HTML}{5C6873}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\Sp}{\mathrm{Sp}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\CNOT}{\mathrm{CNOT}}
+\newcommand{\SWAP}{\mathrm{SWAP}}
+\newcommand{\CZ}{\mathrm{CZ}}
+\newcommand{\iSWAP}{\mathrm{iSWAP}}
+\newcommand{\Ftrib}{F_{\mathrm{Trib}}}
+\newcommand{\gsym}{g_{\mathrm{sym\text{-}Trib}}}
+
+% Breakable monospace identifier macro (used exclusively in Appendix A)
+\ExplSyntaxOn
+\tl_const:Nx \c_leanid_us_tl { \tl_to_str:n { _ } }
+\cs_generate_variant:Nn \tl_replace_all:Nnn { NVn }
+\NewDocumentCommand{\leanid}{m}
+  {
+    \texttt
+      {
+        \tl_set:Nx \l_tmpa_tl { \tl_to_str:n {#1} }
+        \tl_replace_all:NVn \l_tmpa_tl \c_leanid_us_tl { \_\allowbreak }
+        \l_tmpa_tl
+      }
+  }
+\ExplSyntaxOff
+
+\begin{document}
+
+\title{Fixed-Depth Algebraic Hierarchies and Bell--Ricochet Separations\texorpdfstring{\\}{ }for Quantum Encoding Circuits}
+
+\author{Samuel Bevins}
+\affiliation{Department of Physics, William \& Mary, Williamsburg, Virginia 23185, USA}
+
+\author{Yunus Bidav}
+\affiliation{Independent Researcher}
+
+\date{December 30, 2026}
+
+\begin{abstract}
+We determine the exact leading logarithmic depth constants $c$ in $D \ge c\log_2 N - O(1)$ governing shallow quantum encoding circuits for asymptotically good codes ($K = \Theta(N)$, $d = \Theta(N)$), from exact finite-size bounds valid for all $N, K, d \ge 1$, any gate count, and any ancilla count $a \ge 0$ (zero $a$-dilution).
+Three gate tiers form a strict hierarchy: general two-qubit $\mathrm{U}(4)$ circuits preparing even one distance-$d$ codeword obey $d \le 2^D$ ($c = 1$); universal two-qubit Clifford circuits over all $720$ elements of $\mathrm{Sp}_4(\mathbb{F}_2)$ obey $K d^{\alpha_*} \le N \tau^{\alpha_* D}$ ($c = 1/\log_2\tau \approx 1.137$), where $\tau^3 = \tau^2 + \tau + 1$; and pure-CSS $\mathrm{GL}_2(\mathbb{F}_2)$ circuits obey $K\max(d_X, d_Z)^2 \le N\varphi^{2D}$ ($c = 1/\log_2\varphi \approx 1.440$), where $\varphi = (1+\sqrt{5})/2$.
+A four-line weight-$1$ forcing lemma partitions all $720$ gates of $\mathrm{Sp}_4(\mathbb{F}_2)$ via a normal-form bijection as $72 + 72 + 288 + 288$, closing a Tribonacci potential bound alongside axis-balanced, joint-spectral-radius, and polarity-balanced walls.
+Conversely, phase-free Bell--Ricochet conjugation wraps any Clifford circuit into a reversible $\mathbb{F}_2$-linear bijection ($2m$ clean ancillas) at additive depth $4$; a deterministic shift family beats every $\mathrm{GL}_2(\mathbb{F}_2)$ circuit (any $a$) and achieves the exact $21.0\%$ asymptotic depth reduction $\log_2\varphi/\log_2\tau \approx 0.790$.
+All eight main theorems carry unconditionally verified, sorry-free Lean 4 proofs using standard axioms only.
+\end{abstract}
+
+\maketitle
+
+% ==============================================================================
+\section{Introduction and Intuition}
+\label{sec:intro}
+% ==============================================================================
+
+A central primitive in quantum error correction~\cite{CalderbankShor1996,Steane1996,Gottesman1997,CleveGottesman1997} is the parallel preparation and encoding of quantum codes with large minimum distance $d$~\cite{MooreNilsson2001,BravyiTerhal2009,TillichZemor2014,PanteleevKalachev2022,LeverrierZemor2022}.
+While $O(N)$-gate, $O(\log N)$-depth encoders are now known for asymptotically good \emph{non-LDPC} quantum CSS codes via lossless expander graphs~\cite{WillsLinZhangHsieh2026}, and optimal $O(\log N)$-depth, zero-ancilla coherent encoders are known for asymptotically good qLDPC codes at near-linear $N(\log N)^{1/2+o(1)}$ gate count~\cite{ZhuLinZhengWang2026}, simultaneously achieving $O(N)$ gates, $O(\log N)$ depth, and zero ancillas for asymptotically good binary CSS qLDPC codes remains open~\cite{QIQCOP_op62c9}.
+Here we determine the \emph{exact leading constant} $c$ in $D \ge c\log_2 N - O(1)$ for asymptotically good parameters ($K = \Theta(N)$, $d = \Theta(N)$), derived from exact finite-size inequalities valid for all $N, K, d \ge 1$ and governed purely by the algebra of the underlying two-qubit gate set.
+
+To see the intuition before any formalism, trace how the physical weight of an operator grows backward through a single parallel layer of two-qubit gates acting on disjoint qubit pairs $(q_1, q_2)$:
+\begin{itemize}
+  \item \textbf{Unrestricted $\mathrm{U}(4)$ gates:} Every output operator inside the causal lightcone of a wire $w$ can double its support at every layer ($1 \to 2 \to 4 \to \dots \to 2^D$). Consequently, no code of distance $d$ can hide from the Knill--Laflamme condition~\cite{KnillLaflamme1997} in depth $D < \log_2 d$.
+  \item \textbf{Pure-CSS $\GL_2(\F_2)$ gates ($\CNOT$ and $\SWAP$):} A single $\CNOT$ updates two column weights $(x, y) \mapsto (x+y, y)$. It \emph{cannot} double both coordinates simultaneously. The optimal quadratic balance is achieved by the Golden ratio $\varphi = (1+\sqrt{5})/2$ via the one-line sum-of-squares identity $\varphi^2(x^2+y^2) - [(x+y)^2 + y^2] = (\sqrt{\varphi}x - \varphi^{-1/2}y)^2 \ge 0$, raising the floor to $c_{\GL_2} = 1/\log_2\varphi \approx 1.440420$.
+  \item \textbf{Universal Clifford $\Sp_4(\F_2)$ gates:} Arbitrary two-qubit Cliffords~\cite{AaronsonGottesman2004} include $\CZ$, $\iSWAP$, and arbitrary single-qubit Cliffords, escaping the pure-CSS $\GL_2(\F_2)$ restriction. Yet symplectic anticommutation forces \emph{every} two-qubit Clifford to leave at least one of the three Paulis $\{X,Y,Z\}$ on each input qubit at weight~$1$. That passive axis creates an exact Tribonacci bottleneck $\tau^3 = \tau^2 + \tau + 1$ ($\tau \approx 1.839287$), fixing the universal Clifford floor strictly between the other two tiers at $c_{\Sp_4} = 1/\log_2\tau \approx 1.137467$.
+\end{itemize}
+
+Crucially, every bound sums its potential strictly over the $N$ \emph{physical} output qubits while assigning potential $0$ to all $a$ ancilla qubits.
+They therefore suffer \emph{zero $a$-dilution}: the constants $1$, $1/\log_2\tau$, and $1/\log_2\varphi$ hold identically for arbitrarily many ancillas and arbitrary total gate count $G$.
+The same normal-form partition and quadratic techniques yield exact restricted walls at $1.356915\log_2 N$ (full $3$-axis balance, base $5/3$), $1.184003\log_2 N$ (Class-III $X/Z$-balance, base $2+\sqrt{3/2}$), and $1.512942\log_2 N$ (polarity-balanced $\GL_2$, base $5/2$), while establishing the exact $k$-step $\GL_2(\F_2)$ joint spectral radius $\varphi^k$.
+
+This raises a natural converse question: can non-CSS $\Sp_4(\F_2)$ Clifford circuits actually \emph{cross} the infinite-ancilla $\GL_2(\F_2)$ barrier $1.440420\log_2 N$ when implementing reversible phase-free linear bijections over $\F_2$?
+The exact phase-free Bell--Ricochet conjugation $\widetilde{U}_V = \CNOT_{1\to 2}(U_V \otimes U_V^*)\CNOT_{1\to 2}$ answers this affirmatively: it cancels all quadratic Clifford phases identically across every computational basis state $|x, 0^{2m}\rangle \mapsto |S_V x, 0^{2m}\rangle$ using $2m$ clean ancillas at an additive depth overhead of only $4$ two-qubit layers.
+Instantiating $V$ with a symmetric Class-III gate $\gsym = (H_0 S_0 \otimes S_1 H_1)\CNOT_{0\to 1}$ in a deterministic zero-collision shift schedule beats every $\GL_2(\F_2)$ circuit of any ancilla count strictly starting at $T=14$ ($D_{\mathrm{BR}} = 18 < 19 \le D_{\GL_2}$ on $N = 65{,}536$ bits) and achieves the exact $21.0\%$ asymptotic depth reduction ($\log_2\varphi/\log_2\tau \approx 0.789677$) for this reversible $\F_2$-linear bijection.
+Figure~\ref{fig:hierarchy} summarizes the full hierarchy.
+
+\paragraph*{Scope and formalization.}
+Because every fixed logarithmic constant $c\log_2 N$ is compatible with $D = O(\log N)$, all results herein are fixed-depth-window theorems and do \emph{not} resolve the unconstrained $O(N)$-gate, $O(\log N)$-depth, zero-ancilla good CSS qLDPC conjecture~\cite{QIQCOP_op62c9}.
+All eight main theorems are proved unconditionally in Lean~4 (v4.36.0, Mathlib4) with sorry-free proofs, standard axioms only, and strict one-to-one proof-route alignment (Appendix~\ref{app:lean}).
+Source code is available at \href{https://github.com/sjbevins/qldpc-depth-hierarchy-lean4}{\texttt{\mbox{https://github.com/sjbevins/}\allowbreak\mbox{qldpc-depth-hierarchy-lean4}}}.
+In Sec.~\ref{sec:discussion} we discuss conjectured liftings of the Bell--Ricochet linear-bijection separation to quantum CSS codes and hypergraph products as outlook outside the Lean~4 formalization.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  >=Stealth,
+  font=\footnotesize
+]
+  % Baseline coordinate transform: c in [0.96, 1.56] -> x in [0, 14.4] cm (24 cm/unit)
+  \pgfmathsetmacro{\xsu}{(1.000000 - 0.96)*24}
+  \pgfmathsetmacro{\xsp}{(1.137467 - 0.96)*24}
+  \pgfmathsetmacro{\xcl}{(1.184003 - 0.96)*24}
+  \pgfmathsetmacro{\xax}{(1.356915 - 0.96)*24}
+  \pgfmathsetmacro{\xgl}{(1.440420 - 0.96)*24}
+  \pgfmathsetmacro{\xpb}{(1.512942 - 0.96)*24}
+
+  % Shaded 21% Bell-Ricochet window
+  \fill[apsBlueTint] (\xsp,0) rectangle (\xgl,2.24);
+
+  % Axis
+  \draw[->,thick,apsSlate] (0.2,0) -- (14.8,0) node[right,text=apsSlate] {$c$};
+
+  % Main 3-tier vertical bars (solid)
+  \draw[apsSlate,line width=2.0pt] (\xsu,-0.12) -- (\xsu,1.72);
+  \draw[apsBlue,line width=2.0pt]  (\xsp,-0.12) -- (\xsp,1.72);
+  \draw[apsRed,line width=2.0pt]   (\xgl,-0.12) -- (\xgl,1.72);
+
+  % Restricted symmetry walls (dashed)
+  \draw[apsTeal,dashed,line width=1.2pt] (\xcl,-0.12) -- (\xcl,1.08);
+  \draw[apsTeal,dashed,line width=1.2pt] (\xax,-0.12) -- (\xax,1.08);
+  \draw[apsGray,dashed,line width=1.2pt] (\xpb,-0.12) -- (\xpb,1.08);
+
+  % Top tier labels (ample clearance above shaded band and arrow)
+  \node[above,align=center,text=apsSlate] at (\xsu,1.80) {\textbf{Tier 1:} $\mathrm{U}(4)$\\$c = 1.000$ ($x = 2$)};
+  \node[above,align=center,text=apsBlue]  at (\xsp,1.80) {\textbf{Tier 2:} $\Sp_4(\F_2)$\\$c = 1/\log_2\tau \approx 1.137$};
+  \node[above,align=center,text=apsRed]   at (\xgl,1.80) {\textbf{Tier 3:} $\GL_2(\F_2)$\\$c = 1/\log_2\varphi \approx 1.440$};
+
+  % Bell-Ricochet double arrow inside shaded band
+  \draw[<->,apsBlue,thick] (\xsp,1.26) -- (\xgl,1.26);
+  \node[above,fill=apsBlueTint,inner sep=1.8pt,text=apsBlue] at ({0.5*(\xsp+\xgl)},1.29) {$21.0\%$ depth separation (Bell--Ricochet)};
+
+  % Restricted wall labels (vertically staggered + anchored clear of all vertical lines)
+  \draw[thin,apsTeal] (\xcl,0.82) -- (\xcl+0.14,0.82);
+  \node[right,align=left,fill=apsBlueTint,inner xsep=2.5pt,inner ysep=1.2pt,text=apsTeal] at (\xcl+0.16,0.82) {Class-III $X/Z$-bal.\ ($1.184$)};
+
+  \draw[thin,apsTeal] (\xax,0.34) -- (\xax-0.14,0.34);
+  \node[left,align=right,fill=apsBlueTint,inner xsep=2.5pt,inner ysep=1.2pt,text=apsTeal] at (\xax-0.16,0.34) {$3$-axis balanced ($1.357$)};
+
+  \draw[thin,apsGray] (\xpb,0.58) -- (\xpb+0.14,0.58);
+  \node[right,align=left,text=apsGray] at (\xpb+0.16,0.58) {Pol.-bal.\ $\GL_2$\\$1.513$};
+
+  % Bottom numeric tick labels (all cleanly spaced at 1.1+ cm separation)
+  \node[below,text=apsSlate] at (\xsu,-0.16) {$1.000$};
+  \node[below,text=apsBlue]  at (\xsp,-0.16) {$1.137$};
+  \node[below,text=apsTeal]  at (\xcl,-0.16) {$1.184$};
+  \node[below,text=apsTeal]  at (\xax,-0.16) {$1.357$};
+  \node[below,text=apsRed]   at (\xgl,-0.16) {$1.440$};
+  \node[below,text=apsGray]  at (\xpb,-0.16) {$1.513$};
+
+  % Legend row
+  \draw[apsSlate,line width=1.8pt] (2.2,-0.74) -- (2.9,-0.74);
+  \node[right,text=apsSlate] at (3.0,-0.74) {Unrestricted tier bound};
+  \draw[apsTeal,dashed,line width=1.2pt] (7.0,-0.74) -- (7.7,-0.74);
+  \node[right,text=apsSlate] at (7.8,-0.74) {Restricted symmetry wall};
+  \fill[apsBlueTint,draw=apsBlue,thin] (11.6,-0.86) rectangle (12.1,-0.62);
+  \node[right,text=apsSlate] at (12.2,-0.74) {Provable Bell--Ricochet gap};
+\end{tikzpicture}
+\caption{Exact three-tier fixed-depth algebraic hierarchy (solid bars) and restricted symmetry walls (dashed bars) specifying leading constants $c$ in $D \ge c\log_2 N - O(1)$ for asymptotically good parameters $K = \Theta(N)$ and $d = \Theta(N)$ (exact finite-size bounds appear in Theorems~\ref{thm:su4}, \ref{thm:sp4}, \ref{thm:sp4_axis}, \ref{thm:gl2}, and~\ref{thm:gl2_ext}), all proved unconditionally in Lean~4. Every bound holds for arbitrary ancilla count $a \ge 0$ (zero $a$-dilution) and arbitrary gate count $G$. The shaded gap between $1/\log_2\tau \approx 1.137467$ and $1/\log_2\varphi \approx 1.440420$ is the $21.0\%$ Bell--Ricochet depth-separation window.}
+\label{fig:hierarchy}
+\end{figure*}
+
+% ==============================================================================
+\section{Notation and Circuit Models}
+\label{sec:notation}
+% ==============================================================================
+
+Table~\ref{tab:notation} collects the mathematical notation and exact algebraic constants used throughout the paper and mirrored in our Lean~4 specification (Appendix~\ref{app:lean}).
+
+\begin{table}[t]
+\centering
+\caption{Core mathematical notation and exact algebraic constants.}
+\label{tab:notation}
+\renewcommand{\arraystretch}{0.95}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{0.63\columnwidth}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Definition / Value} \tabularnewline
+\midrule
+$\varphi$ & \raggedright Golden ratio $(1+\sqrt{5})/2 \approx 1.618034$ ($\varphi^2 = \varphi + 1$) \tabularnewline
+$\tau$ & \raggedright Unique positive root of $\tau^3 = \tau^2 + \tau + 1$ ($\approx 1.839287$) \tabularnewline
+$\alpha_*$ & \raggedright $1 + \ln\tau / \ln(1 + \tau^{-1}) \approx 2.403530$ \tabularnewline
+$\eta$ & \raggedright $\tau^{3 - \alpha_*} - 1 \approx 0.438319$ ($\tau^{\alpha_*} \approx 4.326065$) \tabularnewline
+$T_n$ & \raggedright Tribonacci sequence: $T_0=T_1=0$, $T_2=1$, $T_{n+3}=T_{n+2}+T_{n+1}+T_n$ \tabularnewline
+$\mathcal{H}_N$ & \raggedright $N$-qubit Hilbert space $(\C^2)^{\otimes N}$ \tabularnewline
+$\rho_S(\psi)$ & \raggedright Reduced density matrix $\mathrm{Tr}_{S^c}(|\psi\rangle\langle\psi|)$ \tabularnewline
+$\Omega_2, \Omega_4$ & \raggedright $\bigl(\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\bigr)$ and $\Omega_2 \oplus \Omega_2$ on $(X_0, Z_0, X_1, Z_1)$ \tabularnewline
+$\Sp_4(\F_2)$ & \raggedright $\{g \in \F_2^{4\times 4} : g^T \Omega_4 g = \Omega_4\}$, $|\Sp_4(\F_2)| = 720$ \tabularnewline
+$\GL_2(\F_2)$ & \raggedright Invertible $2\times 2$ matrices over $\F_2$, $|\GL_2(\F_2)| = 6$ \tabularnewline
+$\Ftrib(x,y,z)$ & \raggedright $x^{\alpha_*} + y^{\alpha_*} + z^{\alpha_*} + \eta\max(x,y,z)^{\alpha_*}$ \tabularnewline
+$\gsym$ & \raggedright $(H_0 S_0 \otimes S_1 H_1)\CNOT_{0\to 1} \in \Sp_4(\F_2)$ (Class~III, $S=S^T$) \tabularnewline
+$B$ & \raggedright Bell-basis encoder $\CNOT_{0\to 1} H_0$ \tabularnewline
+$U_V, \widetilde{U}_V$ & \raggedright $B^{\dagger\otimes m}(V^*\otimes V)B^{\otimes m}$ and $\CNOT_{1\to 2}(U_V \otimes U_V^*)\CNOT_{1\to 2}$ \tabularnewline
+\bottomrule
+\end{tabular}
+\end{table}
+
+We model circuits in parallel-layer form with $N$ physical output qubits (indices $0, \dots, N-1$) and $a \ge 0$ ancilla qubits (indices $N, \dots, N+a-1$):
+\begin{enumerate}\raggedright
+  \item A \emph{two-qubit unitary circuit} $C = (L_1, \dots, L_D)$ on $N+a$ qubits consists of $D$ layers of pairwise-disjoint gates drawn from $\mathrm{U}(2)$ and $\mathrm{U}(4)$.
+  \item A \emph{symplectic Clifford circuit} $C$ on $N+a$ qubits has $D$ layers, each applying an arbitrary single-qubit Clifford $h_q \in \Sp_2(\F_2) \cong S_3$ to every qubit $q$ followed by pairwise-disjoint two-qubit Cliffords $g \in \Sp_4(\F_2)$, plus an arbitrary trailing layer of single-qubit Cliffords. We identify single-qubit Paulis modulo phase with $\F_2^2$: $(0,0)=I$, $(1,0)=X$, $(0,1)=Z$, $(1,1)=Y$. The physical Pauli weight $|p|_{[N]}$ counts coordinates $i \in [N]$ where $p_i \neq I$.
+  \item A \emph{pure-CSS $\GL_2(\F_2)$ circuit} $C = (L_1, \dots, L_D)$ on $N+a$ wires consists of $D$ layers of pairwise-disjoint invertible binary $2\times 2$ gates $E \in \GL_2(\F_2) = \{I$, $\SWAP$, $\CNOT_{0\to 1}$, $\CNOT_{1\to 0}$, $\CNOT_{0\to 1}\CNOT_{1\to 0}$, $\CNOT_{1\to 0}\CNOT_{0\to 1}\}$. (Counting the two order-$3$ compositions at unit depth is strictly more permissive than CNOT-only depth, strengthening Theorem~\ref{thm:gl2} for $\CNOT+\SWAP$ circuits.) Its primal $X$-sector action is $M = L_D \cdots L_1$, and its dual $Z$-sector action is $M^{-T} = L_D^{-T} \cdots L_1^{-T}$, where each $E^{-T} \in \GL_2(\F_2)$. The physical Hamming weight $|v|_{[N]}$ counts $i \in [N]$ with $v_i \neq 0$.
+\end{enumerate}
+
+% ==============================================================================
+\section{Tier 1: General \texorpdfstring{$\mathrm{U}(4)$}{U(4)} Single-Codeword Depth Bound}
+\label{sec:su4}
+% ==============================================================================
+
+The baseline tier imposes no algebraic restriction on the gates: any local unitary circuit spreads a single-qubit observable to at most $2^D$ qubits after $D$ layers.
+If $2^D < d$, every single-qubit $Z$ check on the input state becomes locally indistinguishable across the entire code subspace, forcing the code dimension to collapse.
+Remarkably, merely preparing a \emph{single} codeword $|\psi\rangle \otimes |\chi\rangle$ with arbitrary unentangled (possibly unreset) ancillas $|\chi\rangle$ already enforces $d \le 2^D$.
+
+\begin{definition}[Knill--Laflamme code subspace]
+A subspace $Q \subseteq \mathcal{H}_N$ has distance $d$ if $\dim_{\C} Q \ge 2$ and for every subset $S \subseteq [N]$ with $|S| < d$ and all unit vectors $|\phi\rangle, |\psi\rangle \in Q$, their reduced density matrices coincide: $\rho_S(\phi) = \rho_S(\psi)$~\cite{KnillLaflamme1997,BravyiHastingsMichalakis2010}.
+\end{definition}
+
+The lightcone lower bound $D \ge \log_2 d$ for preparing codewords of a distance-$d$ quantum code is folklore in quantum error correction and topological order~\cite{BravyiHastingsVerstraete2006,BravyiHastingsMichalakis2010,AharonovTouati2018,AnshuNirkhe2025}; note also that any purification on $N+a$ qubits of a pure codeword $|\psi\rangle$ is automatically unentangled ($|\psi\rangle \otimes |\chi\rangle$). We state and prove it in exact finite-size, zero-$a$-dilution form below as the Tier~1 baseline and formalize it in Lean~4.
+
+\begin{theorem}[Tier~1: $\mathrm{U}(4)$ single-codeword bound]
+\label{thm:su4}
+Let $Q \subseteq \mathcal{H}_N$ be a code subspace of distance $d$, let $|\psi\rangle \in Q$ and $|\chi\rangle \in \mathcal{H}_a$ be unit vectors ($a \ge 0$ arbitrary), and let $C$ be a depth-$D$ circuit of $\mathrm{U}(2)$ and $\mathrm{U}(4)$ gates on $N+a$ qubits satisfying $U_C |0\rangle^{\otimes(N+a)} = |\psi\rangle \otimes |\chi\rangle$. Then $d \le 2^D$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $2^D < d$. Fix any input wire $w \in [N+a]$ and consider the Heisenberg-evolved operator $O_w := U_C Z_w U_C^\dagger$.
+At depth $0$, $Z_w$ is supported on $S_0 = \{w\}$ of size $1$. Conjugating an operator supported on $S$ by a disjoint layer $L$ commutes with every gate disjoint from $S$, and each gate intersecting $S$ adds at most one new wire to $S$ (a $1$-qubit gate adds $0$; a $2$-qubit gate touching $S$ adds at most $1$ outside $S$). Because the gates in $L$ are pairwise disjoint, at most $|S|$ gates intersect $S$, so $|S'| \le 2|S|$. Inducting over the $D$ layers gives a support $S_w \subseteq [N+a]$ for $O_w$ with $|S_w \cap [N]| \le |S_w| \le 2^D < d$.
+
+Now let $|\phi\rangle \in Q$ be any unit vector. Because $O_w$ acts as the identity outside $S_w$, expanding $\langle \phi,\chi | O_w | \phi,\chi \rangle$ in the computational basis expresses the expectation value linearly in $\rho_{S_w \cap [N]}(\phi)$ and $\rho_{S_w \setminus [N]}(\chi)$. Since $|S_w \cap [N]| < d$, the Knill--Laflamme condition yields $\rho_{S_w \cap [N]}(\phi) = \rho_{S_w \cap [N]}(\psi)$, and hence
+\begin{equation}
+  \langle \phi,\chi | O_w | \phi,\chi \rangle
+  = \langle \psi,\chi | O_w | \psi,\chi \rangle
+  = \langle 0 | Z_w | 0 \rangle = 1.
+\end{equation}
+Setting $|v\rangle := U_C^\dagger(|\phi\rangle \otimes |\chi\rangle)$, unitarity of $U_C$ and $Z_w$ gives $\||v\rangle\| = \|Z_w |v\rangle\| = 1$ and $\langle v | Z_w | v \rangle = 1$, whence
+\begin{align}
+  \|Z_w |v\rangle - |v\rangle\|^2
+  &= \|Z_w |v\rangle\|^2 + \||v\rangle\|^2 \nonumber\\
+  &\quad - 2\operatorname{Re}\langle v | Z_w | v \rangle = 0.
+\end{align}
+Thus $Z_w |v\rangle = |v\rangle$ for every $w \in [N+a]$. Any computational basis amplitude $v_x$ with $x_w \neq 0$ satisfies $-v_x = v_x$, so $v_x = 0$. Therefore $|v\rangle = c |0\rangle^{\otimes(N+a)}$ for $c = v_0 \in \C$, which implies $|\phi\rangle \otimes |\chi\rangle = c\,|\psi\rangle \otimes |\chi\rangle$. Evaluating at any coordinate $y$ with $\chi_y \neq 0$ gives $|\phi\rangle = c|\psi\rangle$. Since $\phi \in Q$ was an arbitrary unit vector, $Q \subseteq \mathrm{span}\{|\psi\rangle\}$, contradicting $\dim_{\C} Q \ge 2$.
+\end{proof}
+
+% ==============================================================================
+\section{Tier 2: \texorpdfstring{$\Sp_4(\F_2)$}{Sp\_4(F\_2)} Classification, Tribonacci Wall, and Axis-Balanced Bounds}
+\label{sec:sp4}
+% ==============================================================================
+
+\subsection{Weight-1 Forcing and the Exact \texorpdfstring{$72+72+288+288=720$}{72+72+288+288=720} Partition}
+\label{subsec:sp4_class}
+
+Rather than enumerating $\Sp_4(\F_2)$ by breadth-first search, we derive its normal form and exact cardinality in four lines of symplectic algebra.
+
+\begin{lemma}[Weight-$1$ forcing]
+\label{lem:wt1}
+If two weight-$2$ two-qubit Paulis $u, v \in (\F_2^2)^2$ anticommute ($\omega_4(u,v) = 1$), then $u + v$ has Pauli weight~$1$.
+\end{lemma}
+
+\begin{proof}
+Write $u = (u_0, u_1)$ and $v = (v_0, v_1)$ with all four components nonzero. Since $\omega_4(u,v) = \omega_2(u_0, v_0) + \omega_2(u_1, v_1) = 1$, exactly one term vanishes. For nonzero single-qubit Paulis, $\omega_2(a, b) = 0$ holds if and only if $a = b$; thus either $u_0 = v_0$ or $u_1 = v_1$, and $u + v$ vanishes on that qubit while remaining nonzero on the other.
+\end{proof}
+
+For any $g \in \Sp_4(\F_2)$, let $\mathrm{img}(i, k) = g(e_{i,k})$ be the images of the six single-qubit Paulis ($i \in \{0,1\}$, $k \in \{X,Z,Y\}$). On each input qubit $i$, the three images are nonzero, pairwise anticommuting, and satisfy $g(e_{i,Y}) = g(e_{i,X}) + g(e_{i,Z})$. By Lemma~\ref{lem:wt1}, at least one image $P_i = g(e_{i,p_i})$ has weight~$1$. Because $P_0$ and $P_1$ commute and are distinct (by injectivity of $g$), they must sit on \emph{distinct} output qubits: up to swapping output qubit labels ($\mathrm{sw} \in \{\mathrm{false}, \mathrm{true}\}$), $P_0 = (a_0, I)$ and $P_1 = (I, a_1)$ with $a_0, a_1 \neq I$.
+The remaining two images $g(e_{0,q_0}), g(e_{0,r_0})$ anticommute with $(a_0, I)$ and commute with $(I, a_1)$, so their first components form $\{b_0, c_0\} = \{X,Z,Y\}\setminus\{a_0\}$ and their second components lie in $\{I, a_1\}$.
+\begin{itemize}
+  \item If $g(e_{0,q_0})$ has second component $I$, then so does $g(e_{0,r_0}) = P_0 + g(e_{0,q_0})$, and commutativity forces all three images of qubit~$1$ to sit on the second output qubit. Thus $g$ is \emph{Class~0} (local/$\SWAP$): it maps the six single-qubit Paulis onto the six weight-$1$ output Paulis via two $S_3$ permutations and a qubit swap bit.
+  \item Otherwise, both $g(e_{0,q_0})$ and $g(e_{0,r_0})$ have second component $a_1$, and commutativity forces $g(e_{1,q_1}), g(e_{1,r_1})$ to have first component $a_0$ and second components $\{b_1, c_1\} = \{X,Z,Y\}\setminus\{a_1\}$. Thus $g$ is \emph{entangling} with unique passive output axis pair $(a_0, a_1) \in \{X,Z,Y\}^2$.
+\end{itemize}
+
+Partitioning entangling gates by the number $y_{\mathrm{cnt}} \in \{2, 1, 0\}$ of $Y$ entries in $(a_0, a_1)$ defines Classes~I ($y_{\mathrm{cnt}} = 2$), II ($y_{\mathrm{cnt}} = 1$), and III ($y_{\mathrm{cnt}} = 0$).
+While the order $|\Sp_4(\F_2)| = 720$ (with $\Sp_4(\F_2) \cong S_6$) is classical and prior two-qubit Clifford classifications decompose the $720$ symplectic cosets into single-qubit, $\CNOT$-like, $\iSWAP$-like, and $\SWAP$-like classes ($36 + 324 + 324 + 36$)~\cite{Gottesman1997,AaronsonGottesman2004,KoenigSmolin2014,BravyiMaslov2021}, our passive-axis partition ($72 + 72 + 288 + 288$) is derived directly from Lemma~\ref{lem:wt1} and separates precisely the gates governing backward Pauli-weight propagation.
+
+\begin{theorem}[$\Sp_4(\F_2)$ normal-form partition]
+\label{thm:sp4_card}
+The map from normal-form parameters to $\Sp_4(\F_2)$ is a bijection, yielding $|\Sp_4(\F_2)| = 720$ partitioned as
+\begin{multline}
+  |\text{Class~0}| = 72, \quad |\text{Class~I}| = 72, \\
+  |\text{Class~II}| = 288, \quad |\text{Class~III}| = 288.
+\end{multline}
+\end{theorem}
+
+\begin{proof}
+Class~0 is parameterized by $(\mathrm{sw}, e_0, e_1) \in \{\mathrm{false},\mathrm{true}\} \times S_3 \times S_3$, giving $2 \cdot 6 \cdot 6 = 72$ matrices.
+An entangling gate is parameterized by $(\mathrm{sw}, p_0, p_1, a_0, a_1, b_0^{\mathrm{sw}}, b_1^{\mathrm{sw}}) \in \{0,1\} \times \{X,Z,Y\}^4 \times \{0,1\}^2$, where $b_i^{\mathrm{sw}}$ chooses the ordering of $\{b_i, c_i\} = \{X,Z,Y\} \setminus \{a_i\}$. Every parameter tuple yields a valid symplectic matrix (all six pairwise symplectic inner products match $\Omega_4$), the map is injective because all seven parameters are read uniquely from the six basis images, and it is surjective by the normal form above. Since each choice of $(a_0, a_1)$ contributes $2 \cdot 9 \cdot 4 = 72$ gates, splitting the $9$ pairs by $y_{\mathrm{cnt}} \in \{2,1,0\}$ ($1 + 4 + 4 = 9$) yields $72$, $288$, and $288$, totaling $72 + 648 = 720$.
+\end{proof}
+
+\subsection{Weighted-Convexity Tribonacci Depth Wall}
+\label{subsec:sp4_trib}
+
+Because every entangling gate keeps one Pauli axis per qubit passive while coupling the other two axes across the pair, the optimal symmetric weight potential must reward the largest coordinate slightly more than the other two.
+Let $\tau > 0$ satisfy $\tau^3 = \tau^2 + \tau + 1$, let $b := 1 + \tau^{-1}$, $\alpha_* := 1 + \ln\tau / \ln b$, and $\eta := \tau^{3-\alpha_*} - 1$ (so $b^{\alpha_*-1} = \tau$ and $\tau^{\alpha_*}(1+\eta) = \tau^3$). Define the $S_3$-symmetric, coordinatewise monotone potential
+\begin{equation}
+  \Ftrib(x, y, z) := x^{\alpha_*} + y^{\alpha_*} + z^{\alpha_*} + \eta \max(x, y, z)^{\alpha_*}.
+\end{equation}
+The cubic signs at $1.8392$ and $1.8393$ give $\tau \in (1.8392, 1.8393)$; comparing the integer powers $(1 + 1.8392^{-1})^7 < 1.8392^5$ and $1.8393^{12} < (1 + 1.8393^{-1})^{17}$ gives $\alpha_* \in (12/5, 29/12)$ using pure rational arithmetic.
+
+\begin{lemma}[Weighted convexity]
+\label{lem:rpow_conv}
+For all $\alpha \ge 1$, $\lambda \in (0, 1)$, and $u, v \ge 0$,
+\begin{equation}
+  (u + v)^\alpha \le \lambda^{1-\alpha} u^\alpha + (1-\lambda)^{1-\alpha} v^\alpha.
+  \label{eq:rpow_conv}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By Jensen's inequality, apply convexity of $t \mapsto t^\alpha$ on $[0, \infty)$ to $u + v = \lambda (u/\lambda) + (1-\lambda)(v/(1-\lambda))$.
+\end{proof}
+
+Applying Lemma~\ref{lem:rpow_conv} with $\lambda = 1 - \tau^{-1}$ (using $1 - \tau^{-1} = b/\tau^2$) and with $\lambda = (\tau + 1)^{-1}$ (using $\tau + 1 = \tau b$) immediately gives the two exact Tribonacci inequalities (for all $r, x \ge 0$):
+\begin{align}
+  (1+\eta)(r+x)^{\alpha_*} &\le \tau^{\alpha_*} r^{\alpha_*} + \tau^2 x^{\alpha_*}, \label{eq:trib_g1}\\
+  (r+x)^{\alpha_*} &\le \tau^{\alpha_*} r^{\alpha_*} + \tau x^{\alpha_*}. \label{eq:trib_g2}
+\end{align}
+
+\begin{lemma}[Single-gate $\Ftrib$ contraction]
+\label{lem:ftrib_gate}
+For all $z_1, r_1, r_1', x_2, r_2, r_2' \ge 0$,
+\begin{multline}
+  \Ftrib(r_1+x_2, r_1'+x_2, z_1) + \Ftrib(r_2+z_1, r_2'+z_1, x_2) \\
+  \le \tau^{\alpha_*}\bigl(\Ftrib(z_1, r_1, r_1') + \Ftrib(x_2, r_2, r_2')\bigr).
+  \label{eq:ftrib_gate}
+\end{multline}
+\end{lemma}
+
+\begin{proof}
+By $S_3$ symmetry assume WLOG $r_1 \ge r_1'$ and $r_2 \ge r_2'$, so the two left-hand maxima are $\max(r_1+x_2, z_1)$ and $\max(r_2+z_1, x_2)$. Write $w := 1+\eta = \tau^{3-\alpha_*}$ and $t_\alpha := \tau^{\alpha_*}$ (so $t_\alpha w = \tau^3$). Four cases exhaust all orderings (Case~BA follows from Case~AB by $1 \leftrightarrow 2$ symmetry):
+\begin{enumerate}\raggedright
+  \item \emph{Case~(AA) ($z_1 \le r_1 + x_2$, $x_2 \le r_2 + z_1$):} Lower-bound the right-hand maxima by $z_1$ and $x_2$. Adding Eqs.~\eqref{eq:trib_g1}--\eqref{eq:trib_g2} for $(r_1, r_1', x_2)$ and $(r_2, r_2', z_1)$ yields coefficient $\tau^2 + \tau = \tau^3 - 1 = t_\alpha w - 1$ on both $x_2^{\alpha_*}$ and $z_1^{\alpha_*}$, matching the right-hand side identically.
+  \item \emph{Case~(AB-1) ($r_1 + x_2 < z_1$, $x_2 \le r_2$):} Here $z_1 > 0$. Applying Eq.~\eqref{eq:trib_g2} to block~$2$ (times $w$ and $1$) bounds block~$2$ plus the $z_1^{\alpha_*}$ terms by $[(1+w)\tau + w - \tau^3] z_1^{\alpha_*} < -0.28 z_1^{\alpha_*}$ (using $\tau \in (1.8392, 1.8393)$ and $w < 1.443$). Normalizing block~$1$ by $z_1^{\alpha_*}$ with $s = x_2/z_1 \in [0, 1]$ and $a, a' \in [0, 1-s]$ leaves $h_s(a) + h_s(a') + (1-t_\alpha)s^{\alpha_*}$, where $h_s(u) = (u+s)^{\alpha_*} - t_\alpha u^{\alpha_*}$.
+  If $s \le 2/3$, Eq.~\eqref{eq:trib_g2} gives $(2\tau + 1 - t_\alpha)(2/3)^{\alpha_*} \le 0.20$.
+  If $s > 2/3$, then by the mean-value theorem $h_s'(u) = \alpha_*[(u+s)^{\alpha_*-1} - t_\alpha u^{\alpha_*-1}] \ge 0$ on $[0, 1-s]$ (since $(\tau+1)u \le (\tau+1)(1-s) \le u+s$ as $\tau < 2$), so $h_s(u) \le 1 - t_\alpha(1-s)^{\alpha_*}$; applying Lemma~\ref{lem:rpow_conv} with $\lambda = 1/3$ yields $2 t_\alpha (1-s)^{\alpha_*} + (t_\alpha - 1) s^{\alpha_*} \ge 1.80$, again giving $\le 0.20$. Summing yields $(0.20 - 0.28) z_1^{\alpha_*} < 0$.
+  \item \emph{Case~(AB-2) ($r_1 + x_2 < z_1$, $r_2 < x_2 \le r_2 + z_1$):} Eq.~\eqref{eq:trib_g2} bounds block~$1$ plus $(1-t_\alpha w)x_2^{\alpha_*}$ by $(2\tau + 1 - \tau^3)x_2^{\alpha_*} < -1.54\,x_2^{\alpha_*} \le -1.54\,r_2^{\alpha_*}$. Applying Lemma~\ref{lem:rpow_conv} with $\lambda = 3/8$ to $w(r_2+z_1)^{\alpha_*}$ and Eq.~\eqref{eq:trib_g2} to $(r_2'+z_1)^{\alpha_*}$ closes the gap using rational bounds from $\alpha_* \in (12/5, 29/12)$.
+  \item \emph{Case~(BB) ($r_1 + x_2 < z_1$, $r_2 + z_1 < x_2$):} Impossible since $r_1, r_2 \ge 0$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{theorem}[Tier~2: $\Sp_4(\F_2)$ Tribonacci bound]
+\label{thm:sp4}
+For any positive root $\tau$ of $\tau^3 = \tau^2 + \tau + 1$, any depth-$D$ Clifford circuit $C$ on $N+a$ qubits (arbitrary $a \ge 0$, arbitrary single-qubit Cliffords), and any $K$ distinct input wires $\mathrm{loc}(j)$ whose encoded single-qubit Paulis $P \neq I$ all have physical weight $\ge d$ on $[N]$,
+\begin{equation}
+  K d^{\alpha_*} \le N \tau^{\alpha_* D}.
+\end{equation}
+Equivalently, for $K, d, N \ge 1$,
+\begin{equation*}
+  D \ge \frac{1}{\log_2\tau}\log_2\!\bigl((K/N)^{1/\alpha_*} d\bigr).
+\end{equation*}
+In particular, every depth-$D$ Clifford encoder for an $[[N, K, d]]$ stabilizer code satisfies these hypotheses automatically, since each encoded single-qubit Pauli representative $U_C P_{\mathrm{loc}(j)} U_C^\dagger$ ($P \neq I$) is a nontrivial logical operator and therefore has physical weight at least $d$ on $[N]$.
+\end{theorem}
+
+\begin{proof}
+Define the slice-$t$ potential $\Phi_{\mathrm{Trib}}(t)$ as the sum $\sum_{q=0}^{N+a-1} \Ftrib(w_{q,X}^{(t)}, w_{q,Z}^{(t)}, w_{q,Y}^{(t)})$ using the suffix $C_{>t}$ physical Pauli weights.
+At $t = D$, physical qubits contribute $\Ftrib(1,1,1) = 3+\eta$ and ancillas contribute $\Ftrib(0,0,0) = 0$, giving $\Phi_{\mathrm{Trib}}(D) = (3+\eta)N$ (zero $a$-dilution).
+Going backward across any layer $L_t$, single-qubit Cliffords permute $\{X,Z,Y\}$ and leave $\Ftrib$ invariant; each disjoint two-qubit gate $g \in \Sp_4(\F_2)$ either lies in Class~0 (preserving the pair sum, factor $1 \le \tau^{\alpha_*}$) or is entangling, in which case Theorem~\ref{thm:sp4_card}'s normal form, subadditivity of physical Pauli weight, monotonicity of $\Ftrib$, and Lemma~\ref{lem:ftrib_gate} bound the pair sum by factor $\tau^{\alpha_*}$.
+Inducting from $D$ to $0$ yields $\Phi_{\mathrm{Trib}}(0) \le (3+\eta) N \tau^{\alpha_* D}$. At $t=0$, each logical input wire contributes $\ge \Ftrib(d,d,d) = (3+\eta) d^{\alpha_*}$; canceling $3+\eta > 0$ completes the proof.
+\end{proof}
+
+\subsection{Exact Axis-Balanced Walls}
+\label{subsec:sp4_axis}
+
+The same layer-induction framework and normal form immediately tighten the depth constant whenever backward slice weights are Pauli-axis balanced ($1 \le t \le D$):
+
+\begin{theorem}[$\Sp_4(\F_2)$ axis-balanced walls]
+\label{thm:sp4_axis}
+Under the hypotheses of Theorem~\ref{thm:sp4}:
+\begin{enumerate}\raggedright
+  \item If $C$ is $3$-axis-balanced ($w_{q,X}^{(t)} = w_{q,Y}^{(t)} = w_{q,Z}^{(t)}$ for all $1 \le t \le D$ and all $q$), then $K d \le N (5/3)^D$, giving
+  \begin{equation*}
+    D \ge \frac{1}{\log_2(5/3)}\log_2(Kd/N) \approx 1.356915\log_2 N - O(1).
+  \end{equation*}
+  \item If every two-qubit gate of $C$ lies in Class~0 or Class~III (e.g., $\CNOT$, $\CZ$, $\iSWAP$, $\gsym$) and $C$ is $X/Z$-balanced ($w_{q,X}^{(t)} = w_{q,Z}^{(t)}$ for all $1 \le t \le D$ and all $q$), then $K d^2 \le N (2 + \sqrt{3/2})^D$, giving
+  \begin{multline*}
+    D \ge \frac{2}{\log_2(2+\sqrt{3/2})}\log_2(\sqrt{K/N}\,d) \\
+      \approx 1.184003\log_2 N - O(1).
+  \end{multline*}
+\end{enumerate}
+\end{theorem}
+
+Although exact per-wire slice balance is a strong symmetry condition, Theorem~\ref{thm:sp4_axis} acts as a structural no-go result: any Clifford encoder beating $1.184003\log_2 N$ (and approaching the Tribonacci wall $1.137467\log_2 N$ for $K, d = \Theta(N)$) must break single-qubit $X/Z$-balance on intermediate slices, foreshadowing the mirror polarity lock of $\gsym$ in Sec.~\ref{sec:bell}.
+
+\begin{proof}
+(1) Use the $\ell_1$ potential $F_1(x,y,z) = x+y+z$, which equals $3N$ at $t=D$ and $\ge 3Kd$ at $t=0$. Under any entangling gate on $3$-axis-balanced inputs $(w_1,w_1,w_1)$ and $(w_2,w_2,w_2)$, the six output weights are bounded by $w_1, w_1+w_2, w_1+w_2, w_2, w_1+w_2, w_1+w_2$, summing to $5(w_1+w_2) = \frac{5}{3} \cdot 3(w_1+w_2)$.
+
+(2) Use the $\ell_2$ potential $F_2(x,y,z) = x^2+y^2+z^2$ ($3N$ at $t=D$, $\ge 3Kd^2$ at $t=0$). Each Class-0 gate preserves $F_2$ identically (factor $1 \le \rho$); for any Class-III gate, both passive output axes lie in $\{X,Z\}$, so on $X/Z$-balanced inputs $(x_0, y_0, x_0)$ and $(x_1, y_1, x_1)$ the six output weights are bounded by $(x_0, x_0+x_1, y_0+x_1)$ and $(x_1, x_0+x_1, x_0+y_1)$. Setting $\rho := 2+\sqrt{3/2}$, $r := \sqrt{3/2}$, $s_x := x_0+x_1$, $d_x := x_0-x_1$, $s_y := y_0+y_1$, $d_y := y_0-y_1$, $c_1 := \sqrt{r-1}$, $c_2 := 1+r$, and $c_3 := (2c_2^2-1)/(4c_2) > 0$, direct expansion verifies the exact three-square identity
+\begin{multline}
+  \rho(2x_0^2+y_0^2+2x_1^2+y_1^2) \\
+  - \bigl[x_0^2+x_1^2+2(x_0+x_1)^2+(y_0+x_1)^2+(x_0+y_1)^2\bigr] \\
+  = \Bigl(c_1 s_x - \frac{s_y}{2c_1}\Bigr)^2 + c_2\Bigl(d_x + \frac{d_y}{2c_2}\Bigr)^2 + c_3 d_y^2 \ge 0.
+\end{multline}
+Inducting backward and canceling $3$ yields $Kd^2 \le N \rho^D$.
+\end{proof}
+
+% ==============================================================================
+\section{Tier 3: Pure-CSS \texorpdfstring{$\GL_2(\F_2)$}{GL\_2(F\_2)} Golden-Ratio Wall}
+\label{sec:gl2}
+% ==============================================================================
+
+Restricting further to pure-CSS circuits built from $\CNOT$ and $\SWAP$ eliminates the freedom to rotate $X$, $Z$, and $Y$ into one another.
+Each shear acts separately on the primal ($X$) and dual ($Z$) binary linear sectors as $(u, v) \mapsto (u+v, v)$ or its transpose, forcing the quadratic column energy to grow by at most $\varphi^2$ per layer.
+
+\begin{theorem}[Tier~3: $\GL_2(\F_2)$ Golden-ratio bound]
+\label{thm:gl2}
+Let $C$ be any depth-$D$ pure-CSS $\GL_2(\F_2)$ circuit on $N+a$ wires (arbitrary $a \ge 0$), and let $\mathrm{loc}(j)$ be $K$ distinct input wires whose primal columns $M e_{\mathrm{loc}(j)}$ have physical weight $\ge d_X$ and dual columns $M^{-T} e_{\mathrm{loc}(j)}$ have physical weight $\ge d_Z$ on $[N]$. Then
+\begin{equation}
+  K \max(d_X, d_Z)^2 \le N \varphi^{2D}.
+\end{equation}
+Equivalently, for $K, \max(d_X, d_Z), N \ge 1$,
+\begin{equation*}
+  D \ge \frac{1}{\log_2\varphi}\log_2\!\bigl(\sqrt{K/N}\max(d_X, d_Z)\bigr).
+\end{equation*}
+\end{theorem}
+
+\begin{proof}
+Track the physical $\ell_2$ column energy $E(t) := \sum_{q=0}^{N+a-1} |M_{>t} e_q|_{[N]}^2$. At $t=D$, $E(D) = N$ (zero $a$-dilution). Each gate $E \in \GL_2(\F_2)$ is either $I$/$\SWAP$ (factor $1 \le \varphi^2$) or one of the four shear/order-$3$ matrices whose transpose maps $(u, v)$ to a permutation of $(u+v, v)$ or $(u, u+v)$. By binary subadditivity $|u+v|_{[N]} \le |u|_{[N]} + |v|_{[N]}$ and the one-line identity
+\begin{equation}
+  \varphi^2(x^2 + y^2) - \bigl[(x+y)^2 + y^2\bigr] = \bigl(\sqrt{\varphi}\,x - \varphi^{-1/2} y\bigr)^2 \ge 0
+\end{equation}
+(since $\varphi^2 - 1 = \varphi$ and $\varphi^2 - 2 = \varphi^{-1}$), each layer multiplies $E$ by at most $\varphi^2$. Note that this sum-of-squares identity expresses the exact spectral norm $\|E_1\|_{2\to 2} = \varphi$ (equivalently $\lambda_{\max}(E_1^T E_1) = \varphi^2$) of the elementary shear $E_1 = \bigl(\begin{smallmatrix}1&1\\0&1\end{smallmatrix}\bigr)$, complementing classical $\CNOT$ and linear reversible circuit depth bounds~\cite{MooreNilsson2001,PatelMarkovHayes2008,JiangSunTengWuWuZhang2020,MaslovYang2023}. Thus $K d_X^2 \le E(0) \le N \varphi^{2D}$. Applying the identical argument to the dual circuit $C^{-T}$ (since $E^{-T} \in \GL_2(\F_2)$) yields $K d_Z^2 \le N \varphi^{2D}$.
+\end{proof}
+
+Why can no multi-layer sum-of-squares relaxation over $\GL_2(\F_2)$ subadditivity push the constant above $1/\log_2\varphi$? In terms of the joint spectral radius $\mathrm{JSR}$~\cite{RotaStrang1960,Jungers2009}, the classical alternating Fibonacci shear product achieves $\|M_k\|_{2\to 2} = \varphi^k$, establishing the lower bound $\mathrm{JSR}(\{E_1, E_2\}) \ge \varphi$; combining this with $\|E_1\|_{2\to 2} = \|E_2\|_{2\to 2} = \varphi$ from Theorem~\ref{thm:gl2} pins $\mathrm{JSR}(\{E_1, E_2\}) = \varphi$. And what happens if a circuit is polarity-balanced (each active shear satisfies $x_u \ge z_u$ on its control and $z_v \ge x_v$ on its target)?
+
+\begin{theorem}[$k$-step joint spectral radius and polarity balance]
+\label{thm:gl2_ext}
+\leavevmode
+\begin{enumerate}\raggedright
+  \item For every $k \ge 1$, the alternating $k$-step shear weight matrix $M_k = E_{2-(k\bmod 2)} \cdots E_2 E_1$ (with $E_1 = \bigl(\begin{smallmatrix}1&1\\0&1\end{smallmatrix}\bigr)$, $E_2 = \bigl(\begin{smallmatrix}1&0\\1&1\end{smallmatrix}\bigr)$) satisfies $\det(M_k^T M_k) = 1$, $\mathrm{tr}(M_k^T M_k) = \varphi^{2k} + \varphi^{-2k}$, and exact spectral norm $\|M_k\|_{2\to 2} = \varphi^k$ (hence giving the lower bound $\mathrm{JSR}(\{E_1, E_2\}) \ge \varphi$, which matches Theorem~\ref{thm:gl2} to yield $\mathrm{JSR}(\{E_1, E_2\}) = \varphi$).
+  \item For every polarity-balanced $\GL_2(\F_2)$ circuit $C$ on $N+a$ wires with primal/dual logical column weights $\ge d_X, d_Z$,
+  \begin{equation}
+    K(d_X^2 + d_Z^2) \le 2N (5/2)^D,
+  \end{equation}
+  giving
+  \begin{multline*}
+    D \ge \frac{2}{\log_2(5/2)}\log_2\!\Bigl(\sqrt{\frac{K(d_X^2+d_Z^2)}{2N}}\Bigr) \\
+      \approx 1.512942\log_2 N - O(1).
+  \end{multline*}
+\end{enumerate}
+\end{theorem}
+
+As with Theorem~\ref{thm:sp4_axis}, part~(2) captures a structural obstruction: any pure-CSS $\GL_2(\F_2)$ circuit beating $1.512942\log_2 N$ (and approaching $1.440420\log_2 N$ for $K, d_X, d_Z = \Theta(N)$) must violate per-shear polarity balance.
+
+\begin{proof}
+(1) By parity induction and Fibonacci doubling, $G := M_k^T M_k = \bigl(\begin{smallmatrix}F_{2k-1}&F_{2k}\\F_{2k}&F_{2k+1}\end{smallmatrix}\bigr)$. Cassini's identity gives $\det G = (-1)^{2k} = 1$, and the Lucas identity gives $\mathrm{tr}\, G = F_{2k-1} + F_{2k+1} = \varphi^{2k} + \varphi^{-2k}$. Thus the largest eigenvalue of $G$ is $\varphi^{2k}$, achieved explicitly at eigenvector $(G_{01}, \varphi^{2k} - G_{00})^T$.
+
+(2) Track the combined energy $E_X(t) + E_Z(t)$ ($2N$ at $t=D$, $\ge K(d_X^2+d_Z^2)$ at $t=0$). For any shear with control weights $(x_u, z_u)$ and target weights $(x_v, z_v)$ obeying $x_u \ge z_u$ and $z_v \ge x_v$, we check
+\begin{multline}
+  2\Bigl[\tfrac{5}{2}(x_u^2+x_v^2+z_u^2+z_v^2) \\
+  - \bigl((x_u+x_v)^2+x_v^2+z_u^2+(z_u+z_v)^2\bigr)\Bigr] \\
+  = 4(x_u - z_v)^2 + (z_v - x_v)(4x_u - x_v - z_v) \\
+  + (x_u - z_u)(4z_v - z_u - x_u),
+\end{multline}
+which is manifestly nonnegative when $x_v + z_v \le 4x_u$ and $z_u + x_u \le 4z_v$, and remains strictly positive in the two remaining regimes $z_v > 2x_u$ and $x_u > 2z_v$ by completing the square.
+\end{proof}
+
+% ==============================================================================
+\section{Phase-Free Bell--Ricochet and Exact \texorpdfstring{$21.0\%$}{21.0\%} Depth Separation}
+\label{sec:bell}
+% ==============================================================================
+
+A Clifford circuit $V$ acts on Pauli operators linearly up to sign and phase: $V(X^b Z^a)V^\dagger = \alpha(a,b) X^{b'} Z^{a'}$, where $S_V(a,b) = (a',b')$ is symplectic over $\F_2$ and $\alpha(a,b) \in \{\pm 1, \pm i\}$.
+To turn that fast symplectic propagation into a \emph{coherent}, phase-free CSS encoder, we simply pair $V$ with its complex conjugate inside a Bell-basis sandwich and echo the basis state through a clean copy register so that $\alpha(a,b)\alpha^*(a,b) = +1$ cancels identically.
+
+\subsection{Exact Conjugation Identity}
+
+Figure~\ref{fig:bell_ricochet} illustrates the exact four-layer Bell--Ricochet wrapper $\widetilde{U}_V$ on $4m$ qubits ($2m$ data qubits and $2m$ clean ancillas).
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  >=Stealth,
+  font=\footnotesize,
+  gate/.style={draw=apsSlate,thick,fill=white,minimum width=1.40cm,minimum height=0.98cm,inner sep=2pt,align=center},
+  vgate/.style={draw=apsBlue,thick,fill=apsBlueTint,minimum width=1.12cm,minimum height=0.52cm,inner sep=2pt,align=center},
+  vgatec/.style={draw=apsRed,thick,fill=apsRedTint,minimum width=1.12cm,minimum height=0.52cm,inner sep=2pt,align=center}
+]
+  % Wires: Register 1 (data) at y=2.50, 1.75; Register 2 (ancilla) at y=0.45, -0.30
+  \draw[thick,apsSlate] (0,2.50) -- (12.4,2.50);
+  \draw[thick,apsSlate] (0,1.75) -- (12.4,1.75);
+  \draw[thick,apsSlate] (0,0.45) -- (12.4,0.45);
+  \draw[thick,apsSlate] (0,-0.30) -- (12.4,-0.30);
+
+  % Input labels
+  \node[left,text=apsSlate] at (-0.08,2.50) {$|a\rangle$};
+  \node[left,text=apsSlate] at (-0.08,1.75) {$|b\rangle$};
+  \node[left,text=apsSlate] at (-0.08,0.45) {$|0^m\rangle$};
+  \node[left,text=apsSlate] at (-0.08,-0.30) {$|0^m\rangle$};
+
+  % Left register braces
+  \draw[decorate,decoration={brace,amplitude=4.5pt},thick,apsGray] (-1.05,1.50) -- (-1.05,2.75);
+  \node[rotate=90,text=apsGray,anchor=south] at (-1.28,2.125) {Reg.\ 1 (data)};
+  \draw[decorate,decoration={brace,amplitude=4.5pt},thick,apsGray] (-1.05,-0.55) -- (-1.05,0.70);
+  \node[rotate=90,text=apsGray,anchor=south] at (-1.28,0.075) {Reg.\ 2 (ancilla)};
+
+  % Initial transversal CNOT_{1->2}
+  \fill[apsSlate] (0.90,2.50) circle (2.5pt);
+  \draw[thick,apsSlate] (0.90,2.50) -- (0.90,0.22);
+  \draw[thick,apsSlate,fill=white] (0.90,0.45) circle (0.22);
+  \draw[thick,apsSlate] (0.68,0.45) -- (1.12,0.45);
+
+  \fill[apsSlate] (1.60,1.75) circle (2.5pt);
+  \draw[thick,apsSlate] (1.60,1.75) -- (1.60,-0.53);
+  \draw[thick,apsSlate,fill=white] (1.60,-0.30) circle (0.22);
+  \draw[thick,apsSlate] (1.38,-0.30) -- (1.82,-0.30);
+
+  % Dotted box marking U_V \otimes U_V^*
+  \draw[apsGray,dashed,thick,rounded corners=3pt] (2.25,-0.68) rectangle (10.15,2.92);
+  \node[above,text=apsSlate] at (6.20,2.96) {$U_V \otimes U_V^* \quad$ (adds $2$ layers of $B, B^\dagger$ around $V \otimes V^*$)};
+
+  % Bell encoders B^{\otimes m}
+  \node[gate] at (3.45,2.125) {$B^{\otimes m}$};
+  \node[gate] at (3.45,0.075) {$B^{\otimes m}$};
+
+  % Core Clifford blocks V^*, V, V, V^*
+  \node[vgatec] at (6.20,2.50) {$V^*$};
+  \node[vgate]  at (6.20,1.75) {$V$};
+  \node[vgate]  at (6.20,0.45) {$V$};
+  \node[vgatec] at (6.20,-0.30) {$V^*$};
+
+  % Phase cancellation badge sitting in generous central gap
+  \node[draw=apsBlue,dashed,thick,rounded corners=2.5pt,fill=apsBlueTint,text=apsBlue,inner xsep=6pt,inner ysep=2pt] at (6.20,1.10) {$\alpha(a,b)\,\alpha^*(a,b) = +1$};
+
+  % Bell decoders B^{\dagger \otimes m}
+  \node[gate] at (8.95,2.125) {$B^{\dagger\otimes m}$};
+  \node[gate] at (8.95,0.075) {$B^{\dagger\otimes m}$};
+
+  % Final transversal CNOT_{1->2}
+  \fill[apsSlate] (10.80,2.50) circle (2.5pt);
+  \draw[thick,apsSlate] (10.80,2.50) -- (10.80,0.22);
+  \draw[thick,apsSlate,fill=white] (10.80,0.45) circle (0.22);
+  \draw[thick,apsSlate] (10.58,0.45) -- (11.02,0.45);
+
+  \fill[apsSlate] (11.50,1.75) circle (2.5pt);
+  \draw[thick,apsSlate] (11.50,1.75) -- (11.50,-0.53);
+  \draw[thick,apsSlate,fill=white] (11.50,-0.30) circle (0.22);
+  \draw[thick,apsSlate] (11.28,-0.30) -- (11.72,-0.30);
+
+  % Right output braces and kets
+  \draw[decorate,decoration={brace,mirror,amplitude=4.5pt},thick,apsGray] (12.55,1.50) -- (12.55,2.75);
+  \node[right,text=apsSlate] at (12.75,2.125) {$|S_V(a,b)\rangle$};
+  \draw[decorate,decoration={brace,mirror,amplitude=4.5pt},thick,apsGray] (12.55,-0.55) -- (12.55,0.70);
+  \node[right,text=apsSlate] at (12.75,0.075) {$|0^{2m}\rangle$};
+
+  % Bottom depth span arrow
+  \draw[<->,thick,apsGray] (0.65,-0.84) -- node[below,text=apsSlate] {total two-qubit depth $T + 4$ (when $\mathrm{depth}(V) = T$)} (11.75,-0.84);
+\end{tikzpicture}
+\caption{Exact phase-free Bell--Ricochet conjugation $\widetilde{U}_V = \CNOT_{1\to 2}(U_V \otimes U_V^*)\CNOT_{1\to 2}$ on $4m$ qubits ($2m$ data qubits, $2m$ clean ancillas), where $B = \CNOT_{0\to 1} H_0$ and $U_V = B^{\dagger\otimes m}(V^*\otimes V)B^{\otimes m}$. Because $B$ and $X^b Z^a$ are real, the conjugate block $U_V^* = B^{\dagger\otimes m}(V\otimes V^*)B^{\otimes m}$ cancels every Clifford phase $\alpha(a,b)\alpha^*(a,b) = 1$ identically, uncomputing the ancilla register back to $|0^{2m}\rangle$.}
+\label{fig:bell_ricochet}
+\end{figure*}
+
+Theorem~\ref{thm:bell} combines three standard quantum-information primitives: the Pauli-to-Bell basis isomorphism~\cite{BennettWiesner1992}, the ricochet (transpose) identity giving the $V^* \otimes V$ action used in Bell sampling~\cite{GrossNezamiWalter2021}, and coherent copy--apply--uncompute phase cancellation~\cite{Bennett1973}. What is new here is assembling them into an additive-depth-$4$ phase-free compiler $\widetilde{U}_V$ converting any depth-$T$ Clifford circuit $V$ into a coherent $\F_2$-linear bijection $|x, 0^{2m}\rangle \mapsto |S_V x, 0^{2m}\rangle$, enabling the deterministic depth separation of Theorem~\ref{thm:separation}.
+
+\begin{theorem}[Phase-free Bell--Ricochet conjugation]
+\label{thm:bell}
+Let $V \in \mathrm{U}(2^m)$ satisfy $V(X^b Z^a)V^\dagger = \alpha(a,b) X^{b'} Z^{a'}$ for an $\F_2$-linear bijection $S_V(a,b) = (a',b')$ and phases $\alpha(a,b) \in \C$. Define $B = \CNOT_{0\to 1} H_0$, $U_V := B^{\dagger\otimes m}(V^*\otimes V)B^{\otimes m}$, and $\widetilde{U}_V := \CNOT_{1\to 2}(U_V \otimes U_V^*)\CNOT_{1\to 2}$ on $4m$ qubits. Then:
+\begin{enumerate}\raggedright
+  \item $\widetilde{U}_V \in \mathrm{U}(2^{4m})$, and for every $x \in \F_2^{2m}$, $\widetilde{U}_V |x, 0^{2m}\rangle = |S_V x, 0^{2m}\rangle$ (exact $+1$ phase, zero ancilla leakage).
+  \item By linearity, $\widetilde{U}_V(|\psi\rangle \otimes |0^{2m}\rangle) = (U_{S_V}|\psi\rangle) \otimes |0^{2m}\rangle$ for every $2m$-qubit state $|\psi\rangle$, where the permutation unitary $U_L|v\rangle = |Lv\rangle$ conjugates $U_L X^x U_L^\dagger = X^{Lx}$ and $U_L Z^z U_L^\dagger = Z^{z'}$ whenever $z'\cdot(Lv) = z\cdot v$ for all $v$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+First, $B^{\otimes m}$ is unitary because $\sum_r (-1)^{(a_1+a_2)\cdot r} = 2^m \delta_{a_1,a_2}$, and maps $|a,b\rangle \mapsto 2^{-m/2}\sum_r (-1)^{a\cdot r}|r, r+b\rangle = (I \otimes X^b Z^a)|\Phi^+\rangle^{\otimes m}$.
+Second, evaluating $(V^*\otimes V)B^{\otimes m}$ at entry $((r,s),(a,b))$ gives
+\begin{align}
+  &2^{-m/2} \sum_u V^*_{r,u} (V X^b Z^a)_{s,u} \nonumber\\
+  &\quad = 2^{-m/2} \bigl(V X^b Z^a V^\dagger\bigr)_{s,r}
+  = \alpha(a,b) B^{\otimes m}_{(r,s), S_V(a,b)}.
+\end{align}
+Multiplying on the left by $B^{\dagger\otimes m}$ gives $U_V|x\rangle = \alpha(x)|S_V x\rangle$.
+Because $B$ and $X^b Z^a$ are real, $U_V^* |x\rangle = \alpha^*(x)|S_V x\rangle$.
+By unitarity of $V$ and $X^b Z^a$, $|\alpha(x)|^2 = 1$, so $\CNOT_{1\to 2}(U_V \otimes U_V^*)\CNOT_{1\to 2}|x, 0^{2m}\rangle = |S_V x, 0^{2m}\rangle$.
+Unitarity of $\widetilde{U}_V$ follows from closure of unitary groups under conjugate transpose, entrywise conjugation, tensor product, and multiplication. The Pauli conjugation identities for $U_L$ follow directly by evaluating matrix entries at $L^{-1}v$.
+\end{proof}
+
+\subsection{Symmetric Tribonacci Gate and Deterministic Full-Circuit Separation}
+
+Consider the two-qubit Class-III Clifford gate $\gsym := (H_0 S_0 \otimes S_1 H_1)\CNOT_{0\to 1}$, whose symplectic matrix on $(X_0, Z_0, X_1, Z_1)$ is
+\begin{equation}
+  S_{\mathrm{sym}} = \begin{pmatrix}1 & 1 & 0 & 1\\ 1 & 0 & 0 & 0\\ 0 & 0 & 0 & 1\\ 1 & 0 & 1 & 1\end{pmatrix}.
+\end{equation}
+This matrix satisfies $S_{\mathrm{sym}}^T = S_{\mathrm{sym}} \in \Sp_4(\F_2)$, $S_{\mathrm{sym}}^{-1} = \Omega_4 S_{\mathrm{sym}} \Omega_4$, and belongs to Class~III. Although $S_{\mathrm{sym}}$ is symmetric between the two halves $(A,B)$, it breaks single-qubit $X/Z$-balance on every step $k \ge 1$ into a mirror Tribonacci polarity lock: starting from $(1,1,1;1,1,1)$, iterating the backward Pauli-weight step yields $w_A^{(k)} = (T_{k+3}+T_{k+2}+T_{k+1}, T_{k+2})$ and $w_B^{(k)} = (T_{k+2}, T_{k+3}+T_{k+2}+T_{k+1})$, so $w_{A,X}^{(k)}/w_{A,Z}^{(k)} = w_{B,Z}^{(k)}/w_{B,X}^{(k)} \to \tau$.
+
+To obtain a completely deterministic, zero-probability, full-circuit separation (including the $+4$ additive depth overhead of Bell--Ricochet), let $n := 2^T$ and define the $T$-layer shift circuit $V_T$ on $2n$ qubits $(A_0, \dots, A_{n-1}$ and $B_0, \dots, B_{n-1}$, hence $N = 4n = 2^{T+2}$ symplectic bits): at layer $t \in \{0, \dots, T-1\}$, apply $\gsym$ in parallel to the disjoint pairs $(A_i, B_{(i - (2^t - 1))\bmod n})$.
+
+\begin{theorem}[Hierarchy and exact $21.0\%$ separation]
+\label{thm:separation}
+Let $\tau > 0$ satisfy $\tau^3 = \tau^2 + \tau + 1$. Then:
+\begin{enumerate}\raggedright
+  \item \textbf{Strict three-tier separation:} $1 < 1/\log_2\tau < 1/\log_2\varphi$.
+  \item \textbf{Exact $21.0\%$ depth-reduction ratio:}
+  \begin{equation}
+    0.21 < 1 - \frac{\log_2\varphi}{\log_2\tau} < 0.211,
+  \end{equation}
+  with numerical value $1 - \log_2\varphi/\log_2\tau \approx 0.210323$.
+  \item \textbf{$\gsym$ properties and mirror lock:} $S_{\mathrm{sym}} \in \Sp_4(\F_2)$ is symmetric, satisfies $S_{\mathrm{sym}}^{-1} = \Omega_4 S_{\mathrm{sym}} \Omega_4$, lies in Class~III, and obeys the mirror Tribonacci recurrence for all $k \ge 1$.
+  \item \textbf{Finite full-circuit separation ($T = 14$):} For $N = 4\cdot 2^{14} = 65{,}536$, the Bell--Ricochet circuit $\widetilde{U}_{V_{14}}$ implements the reversible $\F_2$-linear bijection $x \mapsto S_{V_{14}} x$ phase-free (using $2m = N$ clean ancillas) in total two-qubit depth $14 + 4 = 18$, whereas \emph{every} $\GL_2(\F_2)$ circuit with arbitrary ancillas $a \ge 0$ computing $S_{V_{14}}$ on $[N]\to[N]$ requires depth $D \ge 19$.
+  \item \textbf{Asymptotic $21.0\%$ full-circuit family separation:} For every $T \ge 1$ and every $\GL_2(\F_2)$ circuit $C$ (arbitrary $a \ge 0$) computing the reversible $\F_2$-linear bijection $S_{V_T}$,
+  \begin{equation}
+    D(C) \ge \frac{\log_2\tau}{\log_2\varphi}\, T - 1,
+  \end{equation}
+  whereas $\widetilde{U}_{V_T}$ has total depth $T + 4$ (with $2m = N$ clean ancillas), giving $\limsup_{T\to\infty} D(\widetilde{U}_{V_T}) / \inf D_{\GL_2}(S_{V_T}) \le \log_2\varphi / \log_2\tau \approx 0.789677$.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:separation} establishes an unconditional $21.0\%$ depth separation between $\Sp_4(\F_2)$ and $\GL_2(\F_2)$ circuits for implementing a phase-free reversible $\F_2$-linear bijection (using $2m$ clean ancillas), which is distinct from encoding a high-distance quantum error-correcting code; conjectured liftings to quantum CSS codes are discussed in Sec.~\ref{sec:discussion}.
+
+\begin{proof}
+(1) Follows directly from $\varphi < 1.619 < 1.8392 < \tau < 2$.
+(2) The bounds follow from the exact integer-power comparisons $\tau^{15} < 1.8393^{15} < 1.618^{19} < \varphi^{19}$ (giving $\log\varphi/\log\tau > 15/19 > 0.789$) and $\varphi^{100} < 15128^5 < 17142^4 \cdot 9320 < \tau^{79}$ (giving $\log\varphi/\log\tau < 79/100 = 0.79$).
+(3) Verified by finite matrix evaluation and induction on $k \ge 1$.
+(4)--(5) Trace any single-qubit input at cyclic offset $i_0$ through $V_T$ in virtual register coordinates $A_i$ and $B^{\mathrm{vir}}_i := B_{(i - (2^t - 1))\bmod n}$. By induction on $t \le T$, both $A$ and $B^{\mathrm{vir}}$ remain supported inside the cyclic interval $[i_0, i_0 + 2^t) \bmod n$. At step $t \to t+1$, layer $t$ shifts $B^{\mathrm{vir}}$ by $+2^t$, placing it on $[i_0 + 2^t, i_0 + 2^{t+1}) \bmod n$, completely \emph{disjoint} from $A$'s support $[i_0, i_0 + 2^t) \bmod n$. Zero mod-$2$ collisions occur for all $t < T$. Tracking the six Pauli counts $(a_X, a_Z, a_Y, b_X, b_Z, b_Y)$ and summing symmetric pairs $(s_1, s_2, s_3) = (a_X + b_Z, a_Z + b_X, a_Y + b_Y)$ yields the pure Tribonacci recurrence $(s_1, s_2, s_3) \mapsto (s_1 + s_2 + s_3, s_3, s_1)$, so the exact bit Hamming weights of the four basis inputs at each offset $i_0$ are $(T_{T+3}+T_{T+1},\, T_{T+2}+T_T,\, T_{T+2}+T_T,\, T_{T+3}+T_{T+1})$.
+Averaging the squared column weights over all $N = 4n$ input bits and invoking the $\GL_2(\F_2)$ energy bound (Theorem~\ref{thm:gl2}'s proof) gives
+\begin{equation}
+  \frac{(T_{T+3}+T_{T+1})^2 + (T_{T+2}+T_T)^2}{2} \le \varphi^{2D}.
+\end{equation}
+At $T=14$, $T_{17}+T_{15} = 7473$ and $T_{16}+T_{14} = 4063$, giving $(7473^2 + 4063^2)/2 = 36{,}176{,}849 > 5779^2 > \varphi^{36}$, so $D \ge 19$.
+For general $T \ge 1$, the exact Tribonacci left eigenfunction $\tau^2 s_1 + \tau s_2 + (\tau+1)s_3$ scales by $\tau$ at every step $t \to t+1$. Starting from the initial vectors $(s_1, s_2, s_3)|_{t=0} = (1, 0, 0)$ (value $\tau^2$, giving $\tau^{t+2}$ at step $t$) and $(0, 1, 0)$ (value $\tau$, giving $\tau^{t+1}$ at step $t$), evaluating at $t = T$ and using $\tau + 1 < \tau^2$ gives $T_{T+3}+T_{T+1} \ge \tau^T$ and $T_{T+2}+T_T \ge \tau^{T-1}$; since $(1 + \tau^{-2})/2 > \varphi^{-2}$, taking logarithms yields $\varphi^{2D} \ge \varphi^{-2}\tau^{2T}$, i.e., $D \ge (\log_2\tau / \log_2\varphi) T - 1$.
+\end{proof}
+
+\begin{table*}[t]
+\centering
+\caption{Exact one-to-one correspondence between manuscript results and Lean~4 declarations in \texttt{QLDPCDepthHierarchy}. Internal \texttt{*\_proved} declaration names correspond to the theorems exported from \texttt{Challenge.lean} and \texttt{Solution.lean} without the \texttt{\_proved} suffix.}
+\label{tab:lean_map}
+\renewcommand{\arraystretch}{0.84}
+\setlength{\tabcolsep}{7pt}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Manuscript Result} & \textbf{Lean~4 Module \& Declaration} \\
+\midrule
+Theorem~\ref{thm:su4} ($\mathrm{U}(4)$) & \leanid{SU4LightCone.su4_single_codeword_depth_bound_proved} \\
+Lemma~\ref{lem:wt1} & \leanid{Sp4Classification.wt1_forcing} \\
+Theorem~\ref{thm:sp4_card} ($720$) & \leanid{Sp4Classification.sp4_card_and_partition_proved} \\
+Lemma~\ref{lem:rpow_conv} & \leanid{Algebra.rpow_add_le_weighted} \\
+Lemma~\ref{lem:ftrib_gate} & \leanid{Algebra.F_trib_gate_bound} \\
+Theorem~\ref{thm:sp4} ($\Sp_4$) & \leanid{Sp4Hierarchy.sp4_tribonacci_depth_bound_proved} \\
+Theorem~\ref{thm:sp4_axis} & \leanid{Sp4Hierarchy.sp4_axis_balanced_walls_proved} \\
+Theorem~\ref{thm:gl2} ($\GL_2$) & \leanid{GL2Hierarchy.gl2_golden_depth_bound_proved} \\
+Theorem~\ref{thm:gl2_ext} & \leanid{GL2Hierarchy.gl2_kstep_jsr_and_polarity_wall_proved} \\
+Theorem~\ref{thm:bell} & \leanid{BellRicochet.bell_ricochet_phase_free_proved} \\
+Theorem~\ref{thm:separation} & \leanid{Separation.depth_hierarchy_and_separation_proved} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ==============================================================================
+\section{Outlook: Lifting to Quantum CSS Codes and Open Frontier}
+\label{sec:discussion}
+% ==============================================================================
+
+All results proved and formalized in Secs.~\ref{sec:su4}--\ref{sec:bell} address either general depth lower bounds (with zero $a$-dilution) or the deterministic Bell--Ricochet separation for reversible $\F_2$-linear bijections (Theorem~\ref{thm:separation}).
+Lifting that separation to high-distance quantum CSS codes remains an open program outside our Lean~4 formalization.
+In forthcoming work, we investigate whether combining Theorem~\ref{thm:bell} and the symplectic duality $S_V^{-T} = \Omega S_V \Omega$ with classical lossless expander cascades~\cite{Spielman1996}---complementing the recent linear-time, logarithmic-depth non-LDPC quantum CSS encoders of Wills, Lin, Zhang, and Hsieh~\cite{WillsLinZhangHsieh2026}---can yield constant-rate, linear-distance non-LDPC CSS codes separating the $\GL_2(\F_2)$ floor $1/\log_2\varphi \approx 1.440420$ from the $\Sp_4(\F_2)$ floor $1/\log_2\tau \approx 1.137467$ (for $K = \Theta(N)$, $d = \Theta(N)$).
+Achieving zero external ancillas ($a = 0$) in any such lift would require absorbing the $2m$ clean ancillas of Theorem~\ref{thm:bell} into internal syndrome or check qubits of the cascade (for instance, reusing clean check registers across sequential stages), rather than keeping a dedicated external ancilla block.
+
+For hypergraph-product qLDPC codes~\cite{TillichZemor2014} with constant rate $K = \Theta(N)$ and distance $d = \Theta(\sqrt{N})$, an important factor-of-$2$ distinction applies: substituting $d = \Theta(\sqrt{N})$ into Theorem~\ref{thm:sp4} yields $D \ge \frac{1}{\log_2\tau}\log_2(\Theta(1)\sqrt{N}) = \frac{1}{2\log_2\tau}\log_2 N \approx 0.569\log_2 N$ (and similarly $\frac{1}{2\log_2\varphi}\log_2 N \approx 0.720\log_2 N$ from Theorem~\ref{thm:gl2}), rather than $\frac{1}{\log_2\tau}\log_2 N$; whether copy-chained symplectic blocks inside a hypergraph product can approach $(1/\log_2\tau + \varepsilon)\log_2 N$ with $O_\varepsilon(N)$ gates and $o(N)$ ancillas therefore raises distinct optimality questions from the good-code regime.
+More broadly, while Zhu, Lin, Zheng, and Wang~\cite{ZhuLinZhengWang2026} recently achieved optimal $O(\log N)$-depth, $a = 0$ coherent encoding for asymptotically good qLDPC codes~\cite{PanteleevKalachev2022,LeverrierZemor2022} at near-linear $N(\log N)^{1/2+o(1)}$ gate count, closing the final gate-count gap to simultaneous $O(N)$ gates, $O(\log N)$ depth, and $a = 0$~\cite{QIQCOP_op62c9}---and pinning down the exact leading constant $c$ under uniform LDPC check sparsity and super-$\sqrt{N}$ distance---remains open.
+
+\begin{acknowledgments}
+The authors thank the Mathlib4 community and the Lean FRO for open-source formal verification infrastructure.
+\end{acknowledgments}
+
+\appendix
+
+% ==============================================================================
+\section{Formalization Notes and Prose-to-Lean Correspondence}
+\label{app:lean}
+% ==============================================================================
+
+{\footnotesize
+All eight main theorems of Secs.~\ref{sec:su4}--\ref{sec:bell} are formalized unconditionally in Lean~v4.36.0 (Mathlib4 commit \texttt{fc4f59e5}) under the \texttt{QLDPCDepthHierarchy} namespace using the \texttt{module} system and \texttt{autoImplicit = false}. Core definitions reside in \texttt{Challenge.lean} and \texttt{Spec.lean} under \path{QLDPCDepthHierarchy/} (including \leanid{QState}, \leanid{redDM}, \leanid{sp4Class}, \leanid{IsPolarityBalanced}, \leanid{gSymTrib}, and \leanid{tribShiftCircuit}); Table~\ref{tab:lean_map} lists the one-to-one correspondence. The repository separates the self-contained theorem specification (\texttt{Challenge.lean}, depending only on Mathlib) from the complete proofs re-exported by \texttt{Solution.lean}, enabling independent statement-to-proof auditing; a permanent Zenodo archival DOI and tagged release will be minted prior to journal submission.
+
+\paragraph*{Minor bookkeeping bridges and specification notes.}
+Every low-level bridge between prose and Lean~4 is logged below and mirrored in \path{docs/formalization.md}:
+{\setlength{\leftmargini}{1.2em}\begin{enumerate}\raggedright\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
+  \item \emph{Index and packing equivalences:} Physical/ancilla splits use \leanid{Fin.castAdd} and \leanid{Fin.natAdd}; two-qubit Paulis pack $(\F_2^2)^2 \cong \F_2^4$ via \leanid{packP2}/\leanid{unpackP2}; the Bell--Ricochet register indexes qubits as $(\F_2^m \times \F_2^m)^2$ rather than $\mathrm{Fin}(4m) \to \F_2$.
+  \item \emph{Layer fold ordering:} All three of \leanid{applyCircuit}, \leanid{applyCliff}, and \leanid{applyGL2} use \leanid{List.foldl} (left-to-right forward execution); backward energy induction peels the head layer and applies the linear/additive suffix map directly. In \leanid{applyCliff}, single-qubit Cliffords act before two-qubit gates in forward execution, so backward layers feed slice-$t$ weights directly into each $g \in \Sp_4(\F_2)$ and permute the outgoing triple afterwards.
+  \item \emph{Exact Bell--Ricochet block and Tribonacci form:} Both the manuscript and Lean~4 specification use the full $2m$-qubit block $U_V := B^{\dagger\otimes m}(V^* \otimes V)B^{\otimes m}$ with Bell preparation layer $B = \CNOT_{0\to 1} H_0$, yielding total $2$-qubit depth $T + 4$ on $4m$ qubits. The Tribonacci depth bound is formalized directly in its exact inequality form $K d^{\alpha_*} \le N \tau^{\alpha_* D}$ (base $\tau$, exponent $\alpha_*$).
+  \item \emph{Polarity-balanced gate orientation:} In \leanid{IsPolarityBalanced}, column-weight conditions are tied directly to each shear or order-$3$ matrix's active addition row ($E_{10}=E_{11}=1$ or $E_{00}=E_{01}=1$), matching the non-polarized gate subset across all $6$ elements of $\GL_2(\F_2)$.
+  \item \emph{Zero-collision shift arithmetic:} Modular wrap-around in \leanid{tribShift_col_wt} tracks the virtual $B$-register coordinate $i \mapsto (i + n - (2^t - 1)\bmod n)\bmod n$ with explicit \texttt{Nat} subtraction guards; the bijection \leanid{e4} partitions $\mathrm{Fin}(4\cdot 2^T)$ into $2^T$ offsets times the $4$ basis input types. The full-circuit witness \leanid{tribShiftCircuit 14} gives $D_{\mathrm{BR}}=18 < 19 \le D_{\GL_2}$ unconditionally for arbitrary $a \ge 0$.
+  \item \emph{Elementary rational brackets:} Numerical inequalities for $\tau \in (1.8392, 1.8393)$, $\alpha_* \in (12/5, 29/12)$, and the $21.0\%$ ratio reduce to exact integer-power checks discharged by \texttt{norm\_num}, with a single elementary mean-value monotonicity step in Case~AB-1 via \leanid{exists_deriv_eq_slope} from \leanid{Mathlib.Analysis.Calculus.Deriv.MeanValue}.
+\end{enumerate}}}
+
+\def\bibfont{\footnotesize}
+\bibliographystyle{apsrev4-2}
+\bibliography{references}
+
+\end{document}
